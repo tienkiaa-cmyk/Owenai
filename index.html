@@ -190,15 +190,15 @@ dialog input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
    Có thể đổi key ngay trên trang bằng nút "Cài đặt key", không cần sửa code. */
 const DEFAULT_KEY = "AQ.Ab8RN6LVjKjtoJiQM4A5L_MLjZrvDCPRb0Zm3vttgcobKa86zQ";
 let apiKey = DEFAULT_KEY;
-try { apiKey = localStorage.getItem("gemini_key") || DEFAULT_KEY; } catch (_) {}
+const cleanKey = s => (s || "").replace(/[\s"']+/g, "");
+try { apiKey = cleanKey(localStorage.getItem("gemini_key")) || DEFAULT_KEY; } catch (_) {}
 
 const MODES = {
-  // Nhanh: không suy nghĩ, nhiệt độ 0
-  fast:     { model: "gemini-2.5-flash-lite", think: { thinkingBudget: 0 }, temp: 0, max: 4096,  deep: false, msg: "Đang giải…" },
-  balanced: { model: "gemini-2.5-flash",      think: { thinkingBudget: 0 }, temp: 0, max: 4096,  deep: false, msg: "Đang giải…" },
-  // Phân tích sâu: dòng Gemini 3 dùng thinkingLevel, không đặt temperature
-  deep35:   { model: "gemini-3.5-flash",      think: { thinkingLevel: "high" },      max: 16384, deep: true,  msg: "Đang phân tích sâu…" },
-  deep38:   { model: "gemini-3.8-flash",      think: { thinkingLevel: "high" },      max: 16384, deep: true,  msg: "Đang phân tích sâu…" }
+  // Dòng Gemini 3: dùng thinkingLevel, không đặt temperature
+  fast:     { model: "gemini-3.1-flash-lite", think: { thinkingLevel: "minimal" }, max: 4096,  deep: false, msg: "Đang giải…" },
+  balanced: { model: "gemini-3.8-flash",      think: { thinkingLevel: "low" },     max: 8192,  deep: false, msg: "Đang giải…" },
+  deep35:   { model: "gemini-3.5-flash",      think: { thinkingLevel: "high" },    max: 16384, deep: true,  msg: "Đang phân tích sâu…" },
+  deep38:   { model: "gemini-3.8-flash",      think: { thinkingLevel: "high" },    max: 16384, deep: true,  msg: "Đang phân tích sâu…" }
 };
 
 const SYSTEM = `Bạn là máy giải bài tập. Hãy giải TẤT CẢ câu hỏi và bài tập có trong đề.
@@ -435,12 +435,12 @@ function buildParts(list) {
   return parts;
 }
 
-/* Hai loại key: AIza... dùng Gemini API (AI Studio); AQ.... là key Vertex AI express mode */
+/* Hai endpoint: Gemini API (AI Studio) và Vertex AI. Trang tự thử cả hai và nhớ endpoint chạy được. */
 const ENDPOINTS = {
   ai: m => `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`,
   vx: m => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:streamGenerateContent?alt=sse`
 };
-const pickOrder = k => k.startsWith("AIza") ? ["ai", "vx"] : ["vx", "ai"];
+const pickOrder = () => ["ai", "vx"];
 let epOrder = pickOrder(apiKey);
 
 const DEEP_NOTE = "\nHãy suy luận thật kỹ và tự kiểm tra lại từng kết quả trước khi trả lời.";
@@ -461,10 +461,13 @@ async function streamGemini({ cfg, system, contents, signal, onText, key }) {
 
   const k = key || apiKey;
   const order = key ? pickOrder(key) : epOrder;
-  let res, lastErr, svcMsg = null;
+  let res, lastErr;
+  const errs = [];
+  const detail = () => "\n\nChi tiết (key kết thúc bằng …" + k.slice(-4) + ", mô hình " + cfg.model + "):\n" + errs.join("\n");
   for (let i = 0; i < order.length; i++) {
     const ep = order[i];
     const last = i === order.length - 1;
+    const name = ep === "ai" ? "Gemini API" : "Vertex AI";
     let netErr = null;
     res = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -482,18 +485,22 @@ async function streamGemini({ cfg, system, contents, signal, onText, key }) {
       if ((res.status === 429 || res.status === 503) && attempt === 0) { await new Promise(r => setTimeout(r, 900)); continue; }
       break;
     }
-    if (!res) { lastErr = netErr; if (!last) continue; throw svcMsg ? svcError(svcMsg) : netErr; }      // lỗi mạng/CORS: thử endpoint còn lại
+    if (!res) {                                                              // lỗi mạng/CORS: thử endpoint còn lại
+      errs.push(`${name}: lỗi mạng/CORS (${netErr?.message || "không rõ"})`);
+      lastErr = netErr;
+      if (!last) continue;
+      throw netErr;
+    }
     if (res.ok) { if (!key) epOrder = [ep, ...epOrder.filter(x => x !== ep)]; break; }
     let msg = `Lỗi ${res.status}`;
     try { msg = (await res.json()).error?.message || msg; } catch (_) {}
-    const disabled = /has not been used|is disabled|SERVICE_DISABLED/i.test(msg);
-    if (disabled) svcMsg = msg;
-    const authFail = [400, 401, 403].includes(res.status) && (disabled || /api key|credential|permission|unauthenticated|not valid/i.test(msg));
-    if (authFail && !last) { lastErr = new Error(msg); continue; }           // thử endpoint còn lại
-    if (svcMsg) throw svcError(svcMsg);
-    throw new Error(authFail
-      ? "Key bị từ chối ở cả Gemini API và Vertex AI. Bấm “Cài đặt key” để dán key mới (tạo tại aistudio.google.com/apikey). Chi tiết: " + msg
-      : msg);
+    errs.push(`${name} (${res.status}): ${msg}`);
+    const authFail = [400, 401, 403].includes(res.status) &&
+      /api key|credential|permission|unauthenticated|not valid|has not been used|is disabled/i.test(msg);
+    if (authFail && !last) { lastErr = new Error(msg); continue; }           // key bị từ chối: thử endpoint còn lại
+    if (authFail) throw new Error("Google từ chối key này.\n" +
+      "Kiểm tra: key đã dán đủ ký tự; key tạo ở aistudio.google.com/apikey (tốt nhất trong một dự án mới); thử đổi chế độ." + detail());
+    throw new Error(msg + (errs.length > 1 ? detail() : ""));
   }
   if (!res || !res.ok) throw lastErr || new Error("Không gọi được Gemini");
 
@@ -517,13 +524,6 @@ async function streamGemini({ cfg, system, contents, signal, onText, key }) {
     }
   }
   return text;
-}
-
-function svcError(msg) {
-  const url = (msg.match(/https:\/\/\S+/) || [""])[0].replace(/[.,]+$/, "");
-  return new Error("Key này thuộc dự án Google Cloud chưa bật Vertex AI API.\n" +
-    "Cách nhanh nhất: tạo key Gemini tại aistudio.google.com/apikey rồi dán vào “Cài đặt key”.\n" +
-    "Hoặc bật API tại liên kết sau, đợi vài phút rồi thử lại:" + (url ? "\n" + url : ""));
 }
 
 function friendlyError(e) {
@@ -579,7 +579,7 @@ $("keyBtn").addEventListener("click", () => {
 });
 $("keyCancel").addEventListener("click", () => keyDlg.close());
 $("keySave").addEventListener("click", () => {
-  const v = keyInput.value.trim();
+  const v = cleanKey(keyInput.value);
   try { v ? localStorage.setItem("gemini_key", v) : localStorage.removeItem("gemini_key"); } catch (_) {}
   apiKey = v || DEFAULT_KEY;
   epOrder = pickOrder(apiKey);
@@ -588,7 +588,7 @@ $("keySave").addEventListener("click", () => {
   if (items.length) schedule(0);
 });
 $("keyTest").addEventListener("click", async () => {
-  const k = keyInput.value.trim() || apiKey;
+  const k = cleanKey(keyInput.value) || apiKey;
   keyNote("Đang kiểm tra…");
   try {
     const t = await streamGemini({
