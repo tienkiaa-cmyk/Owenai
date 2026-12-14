@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giải đề – chỉ đáp án</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --bg:#EEF0EC; --surface:#FAFBF9; --ink:#1A1D1F; --muted:#6A7076; --line:#D3D8D1;
+  --accent:#2B4BDB; --accent-ink:#fff; --mark:#FFE35C; --danger:#B3261E;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121416; --surface:#1B1E21; --ink:#E9ECE8; --muted:#8D949A; --line:#2C3135;
+    --accent:#8EA2FF; --accent-ink:#10131f; --mark:rgba(255,227,92,.3); --danger:#FF8A80;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:400 16px/1.5 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100vh;
+}
+main{max-width:720px;margin:0 auto;padding:28px 18px 64px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.sub{margin:4px 0 0;color:var(--muted);font-size:14px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.modes button{
+  border:0;background:transparent;color:var(--muted);font:500 13px "Be Vietnam Pro",system-ui,sans-serif;
+  padding:8px 12px;cursor:pointer;
+}
+.modes button+button{border-left:1px solid var(--line)}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.modes button:focus-visible,.btn:focus-visible,.drop:focus-visible,.x:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.drop{
+  display:block;border:2px dashed var(--line);border-radius:14px;background:var(--surface);
+  padding:30px 18px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.drop:hover,.drop.over{border-color:var(--accent)}
+.drop.over{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.drop strong{display:block;font-size:18px;font-weight:700}
+.drop span{display:block;margin-top:4px;color:var(--muted);font-size:14px}
+.drop input{display:none}
+
+.items{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.item{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.item img{display:block;height:84px;width:auto;max-width:160px;object-fit:cover}
+.item.doc{padding:10px 34px 10px 12px;font-size:14px;min-width:150px}
+.item.doc small{display:block;color:var(--muted)}
+.x{
+  position:absolute;top:4px;right:4px;width:22px;height:22px;border:0;border-radius:50%;
+  background:var(--ink);color:var(--bg);font:700 13px/1 sans-serif;cursor:pointer;
+}
+
+.panel{margin-top:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}
+.status{font-size:14px;color:var(--muted)}
+.status.err{color:var(--danger)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;
+  font:500 13px "Be Vietnam Pro",system-ui,sans-serif;padding:6px 12px;cursor:pointer;white-space:nowrap;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn[disabled]{opacity:.4;cursor:default}
+.out{padding:8px 16px 16px;min-height:120px}
+.empty{padding:34px 0;text-align:center;color:var(--muted);font-size:15px}
+.row{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .k{color:var(--muted);font-size:14px;font-weight:500}
+.row .v{font-size:24px;font-weight:700;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.row .v span{background:linear-gradient(transparent 62%,var(--mark) 62%)}
+.plain{padding:6px 0;font-size:20px;font-weight:600;white-space:pre-wrap;word-break:break-word}
+.caret::after{content:"";display:inline-block;width:8px;height:1em;margin-left:4px;vertical-align:-2px;background:var(--accent);animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+.chat{display:flex;flex-direction:column}
+.log{padding:14px 16px;display:flex;flex-direction:column;gap:10px;max-height:440px;min-height:90px;overflow-y:auto}
+.log:empty::before{content:"Chưa có tin nhắn. Sau khi giải xong, bạn có thể hỏi tiếp về đề ở đây.";color:var(--muted);font-size:14px;text-align:center;padding:22px 0}
+.msg{max-width:88%;padding:9px 13px;border-radius:14px;font-size:15px;line-height:1.55}
+.msg .t{white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.err .t{color:var(--danger)}
+.msg img{display:block;max-height:90px;max-width:100%;border-radius:8px;margin-bottom:6px}
+.atts{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}
+.atts:not(:empty){padding-top:10px}
+.att{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg);font-size:13px}
+.att img{display:block;height:48px;width:auto}
+.att.doc{padding:6px 28px 6px 10px}
+.att .x{width:18px;height:18px;font-size:11px;top:3px;right:3px}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.composer textarea{
+  flex:1;min-width:0;resize:none;max-height:140px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:400 15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;padding:8px 12px;
+}
+.composer textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.composer .btn{padding:9px 14px}
+dialog{width:min(92vw,420px);border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 4px;font-size:20px;font-weight:700}
+dialog input{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:400 15px "Be Vietnam Pro",system-ui,sans-serif;padding:9px 12px}
+dialog input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.keymsg{min-height:22px;margin-top:10px;font-size:14px;color:var(--muted);word-break:break-word}
+.keymsg.ok{color:#1B7F3B}.keymsg.err{color:var(--danger)}
+@media (prefers-color-scheme: dark){.keymsg.ok{color:#6FD48C}}
+.dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.caret::after{animation:none}}
+@media (max-width:480px){.row{grid-template-columns:62px 1fr}.row .v{font-size:21px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Giải đề</h1>
+      <p class="sub">Gửi ảnh đề hoặc file .docx. Chỉ trả đáp án.</p>
+    </div>
+    <div class="tools">
+    <div class="modes" role="group" aria-label="Chế độ giải">
+      <button type="button" data-mode="fast" aria-pressed="true">Nhanh nhất</button>
+      <button type="button" data-mode="balanced" aria-pressed="false">Cân bằng</button>
+      <button type="button" data-mode="deep35" aria-pressed="false" title="Gemini 3.5 Flash, suy luận mức cao">Sâu 3.5</button>
+      <button type="button" data-mode="deep38" aria-pressed="false" title="Gemini 3.8 Flash, suy luận mức cao, mới nhất">Sâu 3.8</button>
+    </div>
+    <button class="btn" id="keyBtn" type="button">Cài đặt key</button>
+    </div>
+  </header>
+
+  <dialog id="keyDlg" aria-label="Cài đặt API key">
+    <h2>API key</h2>
+    <p class="sub">Dán key Gemini khác nếu key mặc định không chạy. Key chỉ lưu trên trình duyệt của bạn. Để trống rồi lưu để dùng lại key mặc định.</p>
+    <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Dán key (AIza… hoặc AQ.…)" aria-label="API key">
+    <div class="keymsg" id="keyMsg" aria-live="polite"></div>
+    <div class="dlgbtns">
+      <button class="btn" id="keyTest" type="button">Kiểm tra</button>
+      <button class="btn" id="keyCancel" type="button">Đóng</button>
+      <button class="btn primary" id="keySave" type="button">Lưu</button>
+    </div>
+  </dialog>
+
+  <div class="drop" id="drop" tabindex="0" role="button">
+    <strong>Bấm để chọn ảnh, hoặc thả và dán (Ctrl+V) vào đây</strong>
+    <span>Ảnh (JPG, PNG, WebP) hoặc Word (.docx). Có thể chọn nhiều file.</span>
+    <input id="file" type="file" accept="image/*,.docx,.txt" multiple>
+  </div>
+
+  <div class="items" id="items"></div>
+
+  <section class="panel" aria-live="polite">
+    <div class="bar">
+      <div class="status" id="status">Chưa có đề</div>
+      <div class="actions">
+        <button class="btn" id="clear" type="button" disabled>Xoá hết</button>
+        <button class="btn" id="resolve" type="button" disabled>Giải lại</button>
+        <button class="btn primary" id="copy" type="button" disabled>Sao chép</button>
+      </div>
+    </div>
+    <div class="out" id="out"><div class="empty">Đáp án sẽ hiện ở đây</div></div>
+  </section>
+
+  <section class="panel chat" aria-label="Hỏi thêm">
+    <div class="bar">
+      <div class="status" id="chatHint">Hỏi thêm về đề, ví dụ: giải thích câu 3</div>
+      <div class="actions"><button class="btn" id="chatClear" type="button">Xoá chat</button></div>
+    </div>
+    <div class="log" id="chatLog" aria-live="polite"></div>
+    <div class="atts" id="chatAtts"></div>
+    <div class="composer">
+      <button class="btn" id="chatAttach" type="button" title="Đính kèm ảnh hoặc file .docx">Đính kèm</button>
+      <textarea id="chatInput" rows="1" placeholder="Nhập câu hỏi…" aria-label="Câu hỏi"></textarea>
+      <button class="btn primary" id="chatSend" type="button">Gửi</button>
+      <input id="chatFile" type="file" accept="image/*,.docx,.txt" multiple hidden>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ============ CẤU HÌNH ============
+   Lưu ý: key nằm trong mã nguồn nên ai mở trang này cũng lấy được.
+   Có thể đổi key ngay trên trang bằng nút "Cài đặt key", không cần sửa code. */
+const DEFAULT_KEY = "AQ.Ab8RN6LVjKjtoJiQM4A5L_MLjZrvDCPRb0Zm3vttgcobKa86zQ";
+let apiKey = DEFAULT_KEY;
+try { apiKey = localStorage.getItem("gemini_key") || DEFAULT_KEY; } catch (_) {}
+
+const MODES = {
+  // Nhanh: không suy nghĩ, nhiệt độ 0
+  fast:     { model: "gemini-2.5-flash-lite", think: { thinkingBudget: 0 }, temp: 0, max: 4096,  deep: false, msg: "Đang giải…" },
+  balanced: { model: "gemini-2.5-flash",      think: { thinkingBudget: 0 }, temp: 0, max: 4096,  deep: false, msg: "Đang giải…" },
+  // Phân tích sâu: dòng Gemini 3 dùng thinkingLevel, không đặt temperature
+  deep35:   { model: "gemini-3.5-flash",      think: { thinkingLevel: "high" },      max: 16384, deep: true,  msg: "Đang phân tích sâu…" },
+  deep38:   { model: "gemini-3.8-flash",      think: { thinkingLevel: "high" },      max: 16384, deep: true,  msg: "Đang phân tích sâu…" }
+};
+
+const SYSTEM = `Bạn là máy giải bài tập. Hãy giải TẤT CẢ câu hỏi và bài tập có trong đề.
+Chỉ xuất đáp án cuối cùng, mỗi câu một dòng theo dạng: "Câu <số>: <đáp án>".
+- Trắc nghiệm: chỉ ghi chữ cái đáp án (A, B, C hoặc D).
+- Đúng/Sai theo từng ý: "Câu <số>: a) Đúng, b) Sai, c) Đúng, d) Sai".
+- Điền khuyết, tự luận, tính toán: chỉ ghi kết quả cuối cùng, ngắn gọn, kèm đơn vị nếu có.
+Tuyệt đối không giải thích, không lời dẫn, không nhận xét, không markdown, không LaTeX. Viết công thức bằng ký tự thường hoặc Unicode (x², √, π, /).
+Tự đọc cả hình vẽ, bảng và công thức trong ảnh. Trả lời bằng ngôn ngữ của đề.`;
+
+/* ============ TRẠNG THÁI ============ */
+let items = [];           // {kind:'image'|'doc', name, ...}
+let mode = "fast";
+let ctrl = null;
+let timer = null;
+let lastAnswer = "";
+
+const $ = id => document.getElementById(id);
+const drop = $("drop"), fileInput = $("file"), itemsEl = $("items"),
+      out = $("out"), statusEl = $("status"),
+      btnCopy = $("copy"), btnClear = $("clear"), btnResolve = $("resolve");
+
+/* ============ CHẾ ĐỘ ============ */
+document.querySelectorAll(".modes button").forEach(b => {
+  b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".modes button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if (items.length) schedule(0);
+  });
+});
+
+/* ============ NHẬN FILE ============ */
+drop.addEventListener("click", e => { if (e.target !== fileInput) fileInput.click(); });
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+fileInput.addEventListener("change", () => { addFiles(fileInput.files); fileInput.value = ""; });
+["dragenter","dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === "drop" || e.target === document.documentElement) drop.classList.remove("over"); }));
+document.addEventListener("drop", e => { if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+document.addEventListener("paste", e => {
+  const fs = e.clipboardData?.files;
+  if (fs && fs.length) { e.preventDefault(); (document.activeElement === chatInput ? addChatFiles : addFiles)(fs); }
+});
+
+async function addFiles(list) {
+  const files = Array.from(list);
+  if (!files.length) return;
+  setStatus("Đang đọc file…");
+  const results = await Promise.allSettled(files.map(readFile));
+  let failed = null;
+  results.forEach((r, i) => {
+    if (r.status === "fulfilled" && r.value) items.push(r.value);
+    else failed = r.reason?.message || `Không đọc được ${files[i].name}`;
+  });
+  renderItems();
+  if (failed) setStatus(failed, true);
+  if (items.length) schedule(300); // gom nhiều file thêm liên tiếp rồi giải một lần
+}
+
+async function readFile(f) {
+  const name = f.name || "ảnh dán";
+  const lower = name.toLowerCase();
+  if (f.type.startsWith("image/")) {
+    const img = await compress(f);
+    return { kind: "image", name, ...img };
+  }
+  if (lower.endsWith(".docx")) {
+    const d = await parseDocx(f);
+    return { kind: "doc", name, ...d };
+  }
+  if (lower.endsWith(".txt") || f.type === "text/plain") {
+    return { kind: "doc", name, text: await f.text(), images: [] };
+  }
+  if (lower.endsWith(".doc")) throw new Error("Chưa đọc được .doc cũ. Hãy lưu lại thành .docx rồi gửi lại.");
+  throw new Error(`Không hỗ trợ file ${name}`);
+}
+
+/* Thu nhỏ ảnh về tối đa 1600px để gửi nhanh hơn */
+async function compress(blob) {
+  try {
+    const bmp = await createImageBitmap(blob);
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.82);
+    return { mime: "image/jpeg", data: url.split(",")[1], thumb: url };
+  } catch (_) {
+    const url = await new Promise((res, rej) => {
+      const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob);
+    });
+    return { mime: blob.type || "image/jpeg", data: url.split(",")[1], thumb: url };
+  }
+}
+
+/* ============ ĐỌC DOCX (chữ, bảng, công thức Word, ảnh) ============ */
+const R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math";
+
+async function parseDocx(file) {
+  if (typeof JSZip === "undefined") throw new Error("Chưa tải được thư viện đọc .docx. Hãy kiểm tra kết nối mạng.");
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const docFile = zip.file("word/document.xml");
+  if (!docFile) throw new Error("File .docx không hợp lệ");
+  const rels = {};
+  const relFile = zip.file("word/_rels/document.xml.rels");
+  if (relFile) {
+    const rx = new DOMParser().parseFromString(await relFile.async("string"), "application/xml");
+    rx.querySelectorAll("Relationship").forEach(r => { rels[r.getAttribute("Id")] = r.getAttribute("Target"); });
+  }
+  const xml = new DOMParser().parseFromString(await docFile.async("string"), "application/xml");
+  const embeds = [];
+  const text = walk(xml.documentElement, embeds).replace(/\n{3,}/g, "\n\n").trim();
+
+  const images = [];
+  for (const rid of embeds) {
+    const target = rels[rid];
+    if (!target) continue;
+    const path = target.startsWith("/") ? target.slice(1) : "word/" + target.replace(/^\.\//, "");
+    const zf = zip.file(path);
+    const ext = path.split(".").pop().toLowerCase();
+    const mime = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" }[ext];
+    if (!zf || !mime) { images.push(null); continue; }
+    const buf = await zf.async("uint8array");
+    images.push(await compress(new Blob([buf], { type: mime })));
+  }
+  return { text, images: images.filter(Boolean), imageCount: images.filter(Boolean).length };
+}
+
+function kid(n, name) { return Array.from(n.children).find(c => c.localName === name) || null; }
+function wk(n, name, emb) { const k = kid(n, name); return k ? walk(k, emb) : ""; }
+function kidsText(n, emb) { return Array.from(n.children).map(c => walk(c, emb)).join(""); }
+
+function walk(n, emb) {
+  const ln = n.localName;
+  if (ln.endsWith("Pr") || ln === "instrText" || ln === "delText") return "";
+  switch (ln) {
+    case "t": return n.textContent;
+    case "tab": return " ";
+    case "br": case "cr": return "\n";
+    case "blip": { const id = n.getAttributeNS(R_NS, "embed"); if (id) { emb.push(id); return `[Hình ${emb.length}]`; } return ""; }
+    case "imagedata": { const id = n.getAttributeNS(R_NS, "id"); if (id) { emb.push(id); return `[Hình ${emb.length}]`; } return ""; }
+    case "AlternateContent": { const c = kid(n, "Choice"); return c ? walk(c, emb) : ""; }
+    case "p": return kidsText(n, emb) + "\n";
+    case "tr": return kidsText(n, emb) + "\n";
+    case "tc": return kidsText(n, emb).replace(/\s*\n\s*/g, " ").trim() + " | ";
+    // --- công thức Word (OMML) ---
+    case "f": return `(${wk(n, "num", emb)})/(${wk(n, "den", emb)})`;
+    case "sSup": return `${wk(n, "e", emb)}^(${wk(n, "sup", emb)})`;
+    case "sSub": return `${wk(n, "e", emb)}_(${wk(n, "sub", emb)})`;
+    case "sSubSup": return `${wk(n, "e", emb)}_(${wk(n, "sub", emb)})^(${wk(n, "sup", emb)})`;
+    case "rad": { const deg = wk(n, "deg", emb).trim(); return `${deg ? `(${deg})` : ""}√(${wk(n, "e", emb)})`; }
+    case "d": {
+      const pr = kid(n, "dPr");
+      const getc = nm => { const c = pr && kid(pr, nm); return c ? (c.getAttributeNS(M_NS, "val") ?? "") : null; };
+      const b = getc("begChr") ?? "(", e = getc("endChr") ?? ")";
+      const parts = Array.from(n.children).filter(c => c.localName === "e").map(c => walk(c, emb));
+      return b + parts.join(",") + e;
+    }
+    case "nary": {
+      const pr = kid(n, "naryPr"); const c = pr && kid(pr, "chr");
+      const ch = c ? (c.getAttributeNS(M_NS, "val") ?? "∫") : "∫";
+      const sub = wk(n, "sub", emb), sup = wk(n, "sup", emb);
+      return `${ch}${sub ? `_(${sub})` : ""}${sup ? `^(${sup})` : ""} ${wk(n, "e", emb)}`;
+    }
+    case "func": return `${wk(n, "fName", emb)} ${wk(n, "e", emb)}`;
+    case "limLow": return `${wk(n, "e", emb)}_(${wk(n, "lim", emb)})`;
+    case "limUpp": return `${wk(n, "e", emb)}^(${wk(n, "lim", emb)})`;
+    case "eqArr": return Array.from(n.children).filter(c => c.localName === "e").map(c => walk(c, emb)).join("\n");
+    default: return kidsText(n, emb);
+  }
+}
+
+/* ============ HIỂN THỊ DANH SÁCH FILE ============ */
+function renderItems() {
+  itemsEl.textContent = "";
+  items.forEach((it, i) => {
+    const d = document.createElement("div");
+    d.className = "item" + (it.kind === "doc" ? " doc" : "");
+    if (it.kind === "image") {
+      const im = document.createElement("img"); im.src = it.thumb; im.alt = it.name; d.appendChild(im);
+    } else {
+      const t = document.createElement("div"); t.textContent = it.name;
+      const s = document.createElement("small");
+      s.textContent = it.imageCount ? `${it.imageCount} hình trong file` : "Văn bản";
+      d.append(t, s);
+    }
+    const x = document.createElement("button");
+    x.className = "x"; x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Bỏ file " + it.name);
+    x.addEventListener("click", () => { items.splice(i, 1); renderItems(); items.length ? schedule(300) : reset(); });
+    d.appendChild(x);
+    itemsEl.appendChild(d);
+  });
+  btnClear.disabled = btnResolve.disabled = !items.length;
+}
+
+function reset() {
+  ctrl?.abort(); clearTimeout(timer);
+  history = []; baseLen = 0; resetChat();
+  lastAnswer = ""; btnCopy.disabled = true;
+  out.innerHTML = '<div class="empty">Đáp án sẽ hiện ở đây</div>';
+  setStatus("Chưa có đề");
+}
+
+btnClear.addEventListener("click", () => { items = []; renderItems(); reset(); });
+btnResolve.addEventListener("click", () => schedule(0));
+btnCopy.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(lastAnswer); }
+  catch (_) {
+    const ta = document.createElement("textarea"); ta.value = lastAnswer; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  btnCopy.textContent = "Đã chép";
+  setTimeout(() => btnCopy.textContent = "Sao chép", 1200);
+});
+
+function setStatus(msg, err) { statusEl.textContent = msg; statusEl.className = "status" + (err ? " err" : ""); }
+function schedule(ms) { clearTimeout(timer); timer = setTimeout(solve, ms); }
+
+/* ============ GỌI GEMINI (STREAMING) ============ */
+function buildParts(list) {
+  const parts = [];
+  for (const it of list) {
+    if (it.kind === "image") {
+      parts.push({ inline_data: { mime_type: it.mime, data: it.data } });
+    } else {
+      if (it.text) parts.push({ text: `[Nội dung file ${it.name}]\n${it.text}` });
+      it.images.forEach((im, i) => {
+        parts.push({ text: `[Hình ${i + 1}]` }, { inline_data: { mime_type: im.mime, data: im.data } });
+      });
+    }
+  }
+  return parts;
+}
+
+/* Hai loại key: AIza... dùng Gemini API (AI Studio); AQ.... là key Vertex AI express mode */
+const ENDPOINTS = {
+  ai: m => `https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`,
+  vx: m => `https://aiplatform.googleapis.com/v1/publishers/google/models/${m}:streamGenerateContent?alt=sse`
+};
+const pickOrder = k => k.startsWith("AIza") ? ["ai", "vx"] : ["vx", "ai"];
+let epOrder = pickOrder(apiKey);
+
+const DEEP_NOTE = "\nHãy suy luận thật kỹ và tự kiểm tra lại từng kết quả trước khi trả lời.";
+const CHAT_SYSTEM = `Bạn là trợ lý học tập. Trả lời bằng ngôn ngữ người dùng đang dùng, ngắn gọn, đúng trọng tâm.
+Chỉ giải thích khi người dùng yêu cầu; nếu họ chỉ hỏi đáp án thì chỉ đưa đáp án.
+Dùng ngữ cảnh đề bài và đáp án đã có ở đầu cuộc trò chuyện. Nếu thấy đáp án trước đó sai, hãy nói rõ và sửa lại.
+Không dùng markdown hay LaTeX. Viết công thức bằng ký tự thường hoặc Unicode (x², √, π, /).`;
+
+/* Gọi Gemini dạng stream, trả về toàn bộ văn bản */
+async function streamGemini({ cfg, system, contents, signal, onText, key }) {
+  const gc = { maxOutputTokens: cfg.max, thinkingConfig: cfg.think };
+  if (cfg.temp !== undefined) gc.temperature = cfg.temp;
+  const body = {
+    systemInstruction: { parts: [{ text: cfg.deep ? system + DEEP_NOTE : system }] },
+    contents,
+    generationConfig: gc
+  };
+
+  const k = key || apiKey;
+  const order = key ? pickOrder(key) : epOrder;
+  let res, lastErr;
+  for (let i = 0; i < order.length; i++) {
+    const ep = order[i];
+    const last = i === order.length - 1;
+    let netErr = null;
+    res = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        res = await fetch(ENDPOINTS[ep](cfg.model), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": k },
+          body: JSON.stringify(body),
+          signal
+        });
+      } catch (err) {
+        if (err.name === "AbortError") throw err;
+        netErr = err; res = null; break;
+      }
+      if ((res.status === 429 || res.status === 503) && attempt === 0) { await new Promise(r => setTimeout(r, 900)); continue; }
+      break;
+    }
+    if (!res) { lastErr = netErr; if (!last) continue; throw netErr; }      // lỗi mạng/CORS: thử endpoint còn lại
+    if (res.ok) { if (!key) epOrder = [ep, ...epOrder.filter(x => x !== ep)]; break; }
+    let msg = `Lỗi ${res.status}`;
+    try { msg = (await res.json()).error?.message || msg; } catch (_) {}
+    const authFail = [400, 401, 403].includes(res.status) && /api key|credential|permission|unauthenticated|not valid/i.test(msg);
+    if (authFail && !last) { lastErr = new Error(msg); continue; }           // key bị từ chối: thử endpoint còn lại
+    throw new Error(authFail
+      ? "Key bị từ chối ở cả Gemini API và Vertex AI. Bấm “Cài đặt key” để dán key mới (tạo tại aistudio.google.com/apikey). Chi tiết: " + msg
+      : msg);
+  }
+  if (!res || !res.ok) throw lastErr || new Error("Không gọi được Gemini");
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "", text = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+      if (!line.startsWith("data:")) continue;
+      const j = line.slice(5).trim();
+      if (!j || j === "[DONE]") continue;
+      let obj; try { obj = JSON.parse(j); } catch (_) { continue; }
+      if (obj.promptFeedback?.blockReason) throw new Error("Nội dung bị chặn: " + obj.promptFeedback.blockReason);
+      const chunk = (obj.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+      if (chunk) { text += chunk; onText(text); }
+    }
+  }
+  return text;
+}
+
+function friendlyError(e) {
+  const m = e.message || "Có lỗi xảy ra";
+  if (/Failed to fetch|NetworkError/i.test(m)) return "Không kết nối được tới Gemini. Hãy kiểm tra mạng và mở file trực tiếp trên máy.";
+  return m;
+}
+
+/* ============ GIẢI ĐỀ ============ */
+async function solve() {
+  if (!items.length) return;
+  chatCtrl?.abort();
+  ctrl?.abort();
+  ctrl = new AbortController();
+  const signal = ctrl.signal;
+  const cfg = MODES[mode];
+  const t0 = performance.now();
+
+  btnCopy.disabled = true;
+  out.innerHTML = '<div class="plain caret"></div>';
+  setStatus(cfg.msg);
+
+  const examParts = buildParts(items);
+  examParts.push({ text: "Giải toàn bộ đề trên, chỉ đưa đáp án." });
+  const contents = [{ role: "user", parts: examParts }];
+
+  try {
+    const text = await streamGemini({ cfg, system: SYSTEM, contents, signal, onText: t => render(t, true) });
+    if (!text.trim()) throw new Error("Không đọc được đáp án. Hãy thử ảnh rõ hơn hoặc đổi chế độ.");
+    render(text, false);
+    lastAnswer = text.trim();
+    btnCopy.disabled = false;
+    // nạp đề và đáp án làm ngữ cảnh cho chat
+    history = [...contents, { role: "model", parts: [{ text: lastAnswer }] }];
+    baseLen = 2;
+    resetChat();
+    chatHint.textContent = "Đã nạp đề và đáp án. Hỏi thêm về câu nào cũng được.";
+    setStatus(`Xong trong ${((performance.now() - t0) / 1000).toFixed(1).replace(".", ",")} giây`);
+  } catch (e) {
+    if (e.name === "AbortError") return;
+    out.innerHTML = '<div class="empty">Chưa có đáp án</div>';
+    setStatus(friendlyError(e), true);
+  }
+}
+
+/* ============ CÀI ĐẶT KEY ============ */
+const keyDlg = $("keyDlg"), keyInput = $("keyInput"), keyMsg = $("keyMsg");
+function keyNote(t, cls) { keyMsg.textContent = t; keyMsg.className = "keymsg" + (cls ? " " + cls : ""); }
+$("keyBtn").addEventListener("click", () => {
+  keyInput.value = apiKey === DEFAULT_KEY ? "" : apiKey;
+  keyNote(apiKey === DEFAULT_KEY ? "Đang dùng key mặc định." : "Đang dùng key bạn đã lưu.");
+  keyDlg.showModal();
+});
+$("keyCancel").addEventListener("click", () => keyDlg.close());
+$("keySave").addEventListener("click", () => {
+  const v = keyInput.value.trim();
+  try { v ? localStorage.setItem("gemini_key", v) : localStorage.removeItem("gemini_key"); } catch (_) {}
+  apiKey = v || DEFAULT_KEY;
+  epOrder = pickOrder(apiKey);
+  keyDlg.close();
+  setStatus(v ? "Đã lưu key mới" : "Đã dùng lại key mặc định");
+  if (items.length) schedule(0);
+});
+$("keyTest").addEventListener("click", async () => {
+  const k = keyInput.value.trim() || apiKey;
+  keyNote("Đang kiểm tra…");
+  try {
+    const t = await streamGemini({
+      cfg: MODES.fast, system: "Trả lời đúng một từ.",
+      contents: [{ role: "user", parts: [{ text: "Nói: ok" }] }], onText() {}, key: k
+    });
+    keyNote(t.trim() ? "Key hoạt động." : "Key hợp lệ nhưng chưa nhận được trả lời.", t.trim() ? "ok" : "");
+  } catch (e) { keyNote(friendlyError(e), "err"); }
+});
+
+/* ============ CHAT ============ */
+let history = [], baseLen = 0;   // lịch sử gửi cho Gemini; baseLen = số lượt đề + đáp án đứng đầu
+let chatCtrl = null, chatBusy = false, chatAtt = [];
+const chatLog = $("chatLog"), chatInput = $("chatInput"), chatSend = $("chatSend"),
+      chatAtts = $("chatAtts"), chatFile = $("chatFile"), chatHint = $("chatHint");
+const HINT_DEFAULT = "Hỏi thêm về đề, ví dụ: giải thích câu 3";
+
+function resetChat() {
+  chatCtrl?.abort(); chatBusy = false; chatSend.textContent = "Gửi";
+  chatLog.textContent = "";
+  chatAtt = []; renderChatAtts();
+  chatHint.textContent = HINT_DEFAULT;
+}
+
+function addBubble(role, text, atts) {
+  const m = document.createElement("div");
+  m.className = "msg " + role;
+  (atts || []).forEach(a => {
+    if (a.kind === "image") { const im = document.createElement("img"); im.src = a.thumb; im.alt = a.name; m.appendChild(im); }
+    else { const f = document.createElement("div"); f.className = "t"; f.textContent = "📄 " + a.name; m.appendChild(f); }
+  });
+  const t = document.createElement("div"); t.className = "t"; t.textContent = text;
+  m.appendChild(t);
+  chatLog.appendChild(m);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return { box: m, t };
+}
+
+function renderChatAtts() {
+  chatAtts.textContent = "";
+  chatAtt.forEach((a, i) => {
+    const d = document.createElement("div");
+    d.className = "att" + (a.kind === "doc" ? " doc" : "");
+    if (a.kind === "image") { const im = document.createElement("img"); im.src = a.thumb; im.alt = a.name; d.appendChild(im); }
+    else d.textContent = a.name;
+    const x = document.createElement("button");
+    x.className = "x"; x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Bỏ " + a.name);
+    x.addEventListener("click", () => { chatAtt.splice(i, 1); renderChatAtts(); });
+    d.appendChild(x);
+    chatAtts.appendChild(d);
+  });
+}
+
+async function addChatFiles(list) {
+  const results = await Promise.allSettled(Array.from(list).map(readFile));
+  results.forEach(r => {
+    if (r.status === "fulfilled" && r.value) chatAtt.push(r.value);
+    else chatHint.textContent = r.reason?.message || "Không đọc được file";
+  });
+  renderChatAtts();
+}
+
+function autosize() {
+  chatInput.style.height = "auto";
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 140) + "px";
+}
+
+async function sendChat() {
+  if (chatBusy) { chatCtrl?.abort(); return; }           // nút đang là "Dừng"
+  const q = chatInput.value.trim();
+  if (!q && !chatAtt.length) return;
+
+  const cfg = MODES[mode];
+  const sent = chatAtt;
+  const userParts = buildParts(sent);
+  userParts.push({ text: q || "Giải phần đính kèm." });
+  const contents = [...history, { role: "user", parts: userParts }];
+
+  addBubble("user", q, sent);
+  chatInput.value = ""; autosize();
+  chatAtt = []; renderChatAtts();
+
+  const ai = addBubble("ai", "", []);
+  ai.t.classList.add("caret");
+  chatBusy = true; chatSend.textContent = "Dừng";
+  chatCtrl = new AbortController();
+  let acc = "";
+  try {
+    const text = await streamGemini({
+      cfg, system: CHAT_SYSTEM, contents, signal: chatCtrl.signal,
+      onText: t => { acc = t; ai.t.textContent = t; chatLog.scrollTop = chatLog.scrollHeight; }
+    });
+    if (!text.trim()) throw new Error("Không nhận được câu trả lời. Hãy thử lại hoặc đổi chế độ.");
+    history = [...contents, { role: "model", parts: [{ text }] }];
+  } catch (e) {
+    if (e.name === "AbortError") {
+      if (acc.trim()) history = [...contents, { role: "model", parts: [{ text: acc }] }];
+      else ai.box.remove();
+    } else {
+      ai.box.classList.add("err");
+      ai.t.textContent = friendlyError(e);
+    }
+  } finally {
+    ai.t.classList.remove("caret");
+    chatBusy = false; chatSend.textContent = "Gửi";
+  }
+}
+
+chatSend.addEventListener("click", sendChat);
+chatInput.addEventListener("input", autosize);
+chatInput.addEventListener("keydown", e => {
+  // Enter để gửi, Shift+Enter xuống dòng; bỏ qua khi đang gõ tiếng Việt bằng bộ gõ
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(); }
+});
+$("chatAttach").addEventListener("click", () => chatFile.click());
+chatFile.addEventListener("change", () => { addChatFiles(chatFile.files); chatFile.value = ""; });
+$("chatClear").addEventListener("click", () => {
+  // giữ lại đề và đáp án, chỉ xoá phần hỏi thêm
+  history = history.slice(0, baseLen);
+  resetChat();
+});
+
+/* Hiển thị: dòng dạng "Câu 1: B" thành hàng đáp án lớn, dòng khác giữ nguyên */
+function render(text, streaming) {
+  out.textContent = "";
+  const lines = text.split("\n").map(l => l.replace(/\s+$/, "")).filter(l => l.trim());
+  const re = /^\s*(Câu\s*\d+\w*|Bài\s*\d+\w*|\d+)\s*[:.)\-–]\s*(.+)$/i;
+  lines.forEach((l, idx) => {
+    const m = l.match(re);
+    let el;
+    if (m) {
+      el = document.createElement("div"); el.className = "row";
+      const k = document.createElement("div"); k.className = "k"; k.textContent = m[1].replace(/\s+/g, " ");
+      const v = document.createElement("div"); v.className = "v";
+      const s = document.createElement("span"); s.textContent = m[2].trim();
+      v.appendChild(s); el.append(k, v);
+      if (streaming && idx === lines.length - 1) v.classList.add("caret");
+    } else {
+      el = document.createElement("div"); el.className = "plain"; el.textContent = l.trim();
+      if (streaming && idx === lines.length - 1) el.classList.add("caret");
+    }
+    out.appendChild(el);
+  });
+}
+</script>
+</body>
+</html>
